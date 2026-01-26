@@ -1,9 +1,0 @@
-README.md
-setup.py
-indicator_summary.egg-info/PKG-INFO
-indicator_summary.egg-info/SOURCES.txt
-indicator_summary.egg-info/dependency_links.txt
-indicator_summary.egg-info/entry_points.txt
-indicator_summary.egg-info/not-zip-safe
-indicator_summary.egg-info/requires.txt
-indicator_summary.egg-info/top_level.txt

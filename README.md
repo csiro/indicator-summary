@@ -18,7 +18,7 @@ indicator-summary --help
 
 ### Basic usage
 
-Calculate indicator for entire region file:
+Calculate indicator for a region/regions specified in a vector file:
 
 ```bash
 indicator-summary indicator.tif weights.tif regions.shp -o results.csv
@@ -30,9 +30,9 @@ cd indicator_data/data
 indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson -o results.csv  
 ```
 
-### Filter by Specific Region
+### Filter by a specific region
 
-Calculate indicator for a specific region using column name and value:
+Calculate indicator for a specific region using column name and row value to specify the focal region:
 
 ```bash
 indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson \
@@ -41,7 +41,7 @@ indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson
     -o results.csv
 ```
 
-### Specify Band Number
+### Specify band number
 
 Use a specific band from the indicator file:
 
@@ -85,11 +85,11 @@ The output CSV will contain:
 
 - `indicator_value`: The calculated biodiversity indicator
 - `band`: Band number used from the indicator file
-- **[region_column]**: If region filtering was used, a column with the specified column name and value
+- **[region_column]**: If region filtering was used, a column with the specified column name and row value
 
 Example output:
 
-| indicator_value | band | country_name |
+| indicator_value | band | country |
 |-----------------|------|--------------|
 | 0.8234          | 1    | Australia    |
 

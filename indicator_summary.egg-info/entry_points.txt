@@ -1,0 +1,2 @@
+[console_scripts]
+indicator-summary = indicator_summary.main:cli

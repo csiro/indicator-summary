@@ -1,4 +1,29 @@
-# Indicator Summary Usage Guide
+# Indicator Summary Guide
+
+## Background  
+ 
+This code provides methods to derive regional summaries for four gridded biodiversity indicators:  
+  
+  * The Biodiversity Habitat Index (BHI) 
+  * The Bioclimatic Ecosystem Resiliance Index (BERI) 
+  * The Protected Area Representativeness and Connectedness Index for representativeness (PARC-representativeness)
+  * The Protected Area Representativeness and Connectedness Index for connectedness (PARC-connectedness)  
+
+Whereas regional summaries of gridded-like data are often computed by simply calculating the arithmetic mean of the set of gridded values which intersect with a region, the biodiversity indicator data considered here require two separate considerations: 
+
+1. Latitudinal scaling 
+2. Accomodating compositional overlap between grid cells   
+
+First, data are computed on a grid defined by the EPSG:4326 spatial coordinate reference system which uses latitude and longitude as coordinates. As such, grid cell sizes towards the poles are considerable smaller than at the equator. To account for this latitude weights are computed and used to scale grid cell values according to their latitude.  
+  
+Second, for the BHI, BERI, and PARC-representativeness, to consider the compositional overlap between grid cells, we use a weighted mean, and specifically, a weighted geometric mean:   
+
+$
+X_r = e^{\frac{\sum_{i=1}^{n}\left( W_i \cdot \frac{\log(X_i)}{A_i} \right)}
+               {\sum_{i=1}^{n}\left( W_i \cdot \frac{1}{A_i} \right)}}
+$  
+
+For PARC-connectedness, we simply use an arithmetic mean (but still with scaling to account for the latitude effects on grid cells sizes).
 
 ## Installation
 
@@ -162,4 +187,25 @@ for region_set in "region_set_1" "region_set_2" "region_set_3"; do
     indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
         --column region --values "${regions[@]}" -o hobart_results.csv
 done
+```  
+ 
+All of the above examples demonstrate calculating region summaries for the BHI, BERI, and PARC-connectedness indicators. For PARC-connectedness simply specify to use the `arithmetic_mean`. Weights files are not used, and so the `weights_file` argument can be left as `None`. E.g.  
+  
+```bash  
+indicator-summary parc-connect.tif example-multiregion.geojson \
+        --column region --values "region name" -o parc-connectedness-output.csv --arithmetic-mean  
+```  
+
+Or,   
+ 
+```python  
+result = main(
+    indicator_file="indicator.tif",
+    region_file="regions.shp",
+    output_csv="results.csv",
+    region_column="country_name",
+    region_values="Australia"
+    arithmetic_mean=True
+)
+```
 

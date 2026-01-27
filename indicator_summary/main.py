@@ -15,12 +15,13 @@ logger.setLevel(logging.INFO)
 
 def main(
     indicator_file: str,
-    weights_file: str,
     region_file: str,
+    weights_file: str = None,
     output_csv: str = None,
     indicator_file_band: int = 1,
     region_column: str = None,
     region_values: Union[str, list] = None,
+    arithmetic_mean: bool = False,
 ):
     """ Main function to calculate a regional biodiversity indicator summary.
 
@@ -28,10 +29,11 @@ def main(
     ----------
     indicator_file : str
         Path to the source indicator raster file.
-    weights_file : str
-        Path to the weights raster file.
     region_file : str
         Path to the region vector file (e.g., shapefile).
+    weights_file : str
+        Path to the weights raster file. Required for weighted calculations (BHI, 
+        BERI, PARC-representativeness). Not required for PARC-connectedness indicator.
     output_csv : str, optional
         Path to save the results as CSV. If None, results are printed to stdout.
     indicator_file_band : int, optional
@@ -42,6 +44,9 @@ def main(
         String or list of strings of values in the region_column to filter specific regions.
         If list, multiple regions are considered as a collection. 
         If None, processes all regions in the file.
+    arithmetic_mean : bool, optional
+        If True, calculates arithmetic mean instead of geometric mean. Default is False. 
+        This should only be True for the PARC-connectedness indicator.
 
     Returns
     -------
@@ -49,8 +54,11 @@ def main(
         List of dictionaries, each containing the result and metadata for one region.
 
     """
-    if region_values is not None and not region_column:
+    if (region_values is not None) and (not region_column):
         raise ValueError("region_column must be specified if region_values are provided.")
+
+    if (not arithmetic_mean) and (weights_file is None):
+        raise ValueError("weights_file must be provided for weighted geometric mean calculations.") 
 
     # Determine which regions to process
     gdf = gpd.read_file(region_file)
@@ -86,19 +94,24 @@ def main(
         src_raster=indicator_file,
         src_region=gdf,
         band=indicator_file_band,
-    )
-    weights_data = read_raster_window(
-        src_raster=weights_file,
-        src_region=gdf,
-        band=1,
-    )
+    ) 
+    # Conditionally load weights data
+    if weights_file is not None:
+        weights_data = read_raster_window(
+            src_raster=weights_file,
+            src_region=gdf,
+            band=1,
+        )
     
-    # Calculate the double weighted geometric mean
-    result = double_weighted_geometric_mean_3D(
-        indicator=indicator_data,
-        pristine_habitat_weights=weights_data,
-        latitude_weights=weights,
-    )
+    # Calculate the double weighted geometric mean or arithmetic mean
+    if arithmetic_mean:
+        result = (indicator_data.compressed() * weights.compressed()).mean()
+    else:
+        result = double_weighted_geometric_mean_3D(
+            indicator=indicator_data,
+            pristine_habitat_weights=weights_data,
+            latitude_weights=weights,
+        )
     
     logger.info(f"Calculated indicator value: {result}")
     
@@ -155,17 +168,17 @@ def cli():
     )
     
     parser.add_argument(
-        'weights_file',
-        type=str,
-        help='Path to the weights raster file (GeoTIFF)'
-    )
-    
-    parser.add_argument(
         'region_file',
         type=str,
         help='Path to the region vector file (e.g., shapefile)'
     )
     
+    parser.add_argument(
+        'weights_file',
+        type=str,
+        help='Path to the weights raster file (GeoTIFF)'
+    )
+
     parser.add_argument(
         '-o', '--output',
         type=str,
@@ -217,8 +230,8 @@ def cli():
     try:
         main(
             indicator_file=args.indicator_file,
-            weights_file=args.weights_file,
             region_file=args.region_file,
+            weights_file=args.weights_file,
             output_csv=args.output_csv,
             indicator_file_band=args.indicator_file_band,
             region_column=args.region_column,

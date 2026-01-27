@@ -15,7 +15,6 @@ After installation, you can use the `indicator-summary` command from anywhere.
 indicator-summary --help
 ```
 
-
 ### Basic usage
 
 Calculate indicator for a region/regions specified in a vector file:
@@ -37,9 +36,18 @@ Calculate indicator for a specific region using column name and row value to spe
 ```bash
 indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson \
     --column region \
-    --value "Hobart" \
+    --values "Hobart" \
     -o results.csv
 ```
+
+### Filter by multiple regions 
+ 
+```bash 
+indicator-summary indicator.tif weights.tif regions.shp \
+    --column country_name \
+    --values "Australia" "Brazil" "Canada" \
+    -o results.csv
+``` 
 
 ### Specify band number
 
@@ -73,7 +81,7 @@ result = main(
     region_file="regions.shp",
     output_csv="results.csv",
     region_column="country_name",
-    region_value="Australia"
+    region_values="Australia"
 )
 
 print(f"Indicator value: {result['indicator_value']}")
@@ -101,23 +109,57 @@ Example output:
 - `-o, --output`: Path to save results as CSV (appends if file exists)
 - `-b, --band`: Band number to read from indicator file (default: 1)
 - `-c, --column`: Column name in region file to filter by
-- `-v, --value`: Value in the specified column to filter
+- `-v, --values`: One or more values in the specified column to filter. If column is specified without values, all unique values will be processed.
 - `--verbose`: Enable verbose logging
 
-**Note:** The `--column` and `--value` options must be used together.
+**Note:** If `--column` is specified without `--values`, all unique values in that column will be processed.
 
 ## Batch Processing Multiple Regions
 
 You can process multiple regions by calling the command multiple times. The CSV output will append results:
 
 ```bash
-# Process multiple countries
-for country in "Australia" "Brazil" "Canada"; do
+# Process multiple countries in a loop
+for country in "Australia" "Brazil" "Canada"
+do
     indicator-summary indicator.tif weights.tif world.shp \
         --column country \
-        --value "$country" \
+        --values "$country" \
         -o world_results.csv
 done
 ```
 
-This will create a CSV with one row per country.
+This will create a CSV with one row per country.  
+
+## Notes   
+  
+Because biodiversity scales in an inherently non-additive manner, summaries of collections of regions must be calculated independently using the raw gridded indicator results, and not derived by simply averaging individual regional summaries. For example, within the example data region file `example-multiregion.geojson` are two separate polygons for two (approximated) municipalities. To derive summary data for each of the municipalities separately and for the combination, example code could be written as follows:  
+
+```bash  
+# Process individual regions
+indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
+    --column region --values "Hobart" -o hobart_results.csv
+
+indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
+    --column region --values "Clarence" -o hobart_results.csv
+
+# Process combination of both regions
+indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
+    --column region --values "Hobart" "Clarence" -o hobart_results.csv
+```
+
+Or using a loop with arrays:
+
+```bash
+# Define region sets as arrays
+declare -a region_set_1=("Hobart")
+declare -a region_set_2=("Clarence")
+declare -a region_set_3=("Hobart" "Clarence")
+
+# Process each set
+for region_set in "region_set_1" "region_set_2" "region_set_3"; do
+    declare -n regions="$region_set"
+    indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
+        --column region --values "${regions[@]}" -o hobart_results.csv
+done
+

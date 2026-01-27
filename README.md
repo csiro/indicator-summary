@@ -1,4 +1,4 @@
-# Indicator Summary Guide
+# Indicator summary guide
 
 ## Background  
  

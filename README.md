@@ -21,7 +21,9 @@ Second, for the BHI, BERI, and PARC-representativeness, to consider the composit
 $$
 X_r = e^{\frac{\sum_{i=1}^{n}\left( W_i \cdot \frac{\log(X_i)}{A_i} \right)}
                {\sum_{i=1}^{n}\left( W_i \cdot \frac{1}{A_i} \right)}}
-$$
+$$  
+  
+Where $$X_i$$ is grid cell $$i$$ of the gridded indicator file, $$A_i$$ is grid cell $$i$$ of the weights file, and $$W_i$$ is the latitudinal scaler applied to grid cell $i$.
 
 For PARC-connectedness, we simply use an arithmetic mean (but still with scaling to account for the latitude effects on grid cells sizes).
 

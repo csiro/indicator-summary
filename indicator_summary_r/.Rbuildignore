@@ -1,0 +1,8 @@
+.Rbuildignore
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^README\.Rmd$
+^\.github$
+^examples$
+install.R

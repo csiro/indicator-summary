@@ -2,42 +2,6 @@ import logging
 
 import numpy as np
 
-def double_weighted_geometric_mean_2D(
-    indicator: np.array,
-    pristine_habitat_weights: np.array,
-    latitude_weights: np.array = None
-):  
-    if pristine_habitat_weights.ndim == 1:
-        pristine_habitat_weights = pristine_habitat_weights[:, np.newaxis]
-
-    pristine_habitat_weights_divided_by_one = 1/pristine_habitat_weights
-    
-    if latitude_weights is not None:
-        if latitude_weights.ndim == 1:
-            latitude_weights = latitude_weights[:, np.newaxis]
-        
-    log_indicator = np.log(indicator)
-    if latitude_weights is not None:
-        numerator = np.sum(
-            latitude_weights * (log_indicator / pristine_habitat_weights),
-            axis = 0
-        )
-    else:
-        numerator = np.sum(
-            (log_indicator / pristine_habitat_weights), 
-            axis = 0
-        )
-
-    if latitude_weights is not None:
-        denominator = np.sum(
-            latitude_weights * pristine_habitat_weights_divided_by_one
-        )
-    else:
-        denominator = np.sum(pristine_habitat_weights_divided_by_one)
-        
-    return np.exp(np.divide(numerator, denominator))
-
-
 def double_weighted_geometric_mean_3D(
     indicator: np.ma.core.MaskedArray,
     pristine_habitat_weights: np.ma.core.MaskedArray,

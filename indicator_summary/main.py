@@ -4,11 +4,18 @@ from typing import Union
 
 import pandas as pd
 import geopandas as gpd
+import rasterio
+import numpy as np
 
 from indicator_summary.latitude_scaling import generate_latitude_weights
 from indicator_summary.geometric_mean import double_weighted_geometric_mean_2D, double_weighted_geometric_mean_3D
 from indicator_summary.spatial import read_raster_window
  
+try:
+    from exactextract import exact_extract
+except ImportError:
+    exact_extract = None
+
 logging.basicConfig()
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -22,6 +29,7 @@ def main(
     region_column: str = None,
     region_values: Union[str, list] = None,
     arithmetic_mean: bool = False,
+    use_coverage_weights: bool = False,
 ):
     """ Main function to calculate a regional biodiversity indicator summary.
 
@@ -47,6 +55,9 @@ def main(
     arithmetic_mean : bool, optional
         If True, calculates arithmetic mean instead of geometric mean. Default is False. 
         This should only be True for the PARC-connectedness indicator.
+    use_coverage_weights : bool, optional
+        If True, generates coverage weights based on the proportion of each raster cell
+        that overlaps with the region. Default is False.
 
     Returns
     -------
@@ -82,30 +93,50 @@ def main(
         # Filter
         gdf = gdf.loc[gdf[region_column].isin(region_values), :]
         logger.info(f"Processing regions with {region_column} in {region_values}")
-        
+
+    all_touched = True if use_coverage_weights else False
+
     # Generate weights
     weights = generate_latitude_weights(
         src_raster=indicator_file,
         src_region=gdf,
+        all_touched = all_touched,
     )
-    
+
+    print(weights.shape)
+    print(weights.compressed().shape)
+
     # Load the indicator data
     indicator_data = read_raster_window(
         src_raster=indicator_file,
         src_region=gdf,
         band=indicator_file_band,
+        all_touched=all_touched,
+        use_coverage_weights=use_coverage_weights,
     ) 
+    print(indicator_data.shape)
+    if isinstance(indicator_data, np.ma.MaskedArray):
+        print(indicator_data.compressed().shape)
+
     # Conditionally load weights data
     if weights_file is not None:
         weights_data = read_raster_window(
             src_raster=weights_file,
             src_region=gdf,
             band=1,
+            all_touched=all_touched,
+            use_coverage_weights=use_coverage_weights,
         )
-    
+
     # Calculate the double weighted geometric mean or arithmetic mean
     if arithmetic_mean:
         result = (indicator_data.compressed() * weights.compressed()).mean()
+    if (use_coverage_weights) and (exact_extract is not None):
+        result = double_weighted_geometric_mean_2D(
+            indicator=indicator_data,
+            pristine_habitat_weights=weights_data,
+            latitude_weights=weights.compressed(),
+        )
     else:
         result = double_weighted_geometric_mean_3D(
             indicator=indicator_data,
@@ -115,10 +146,15 @@ def main(
     
     logger.info(f"Calculated indicator value: {result}")
     
+    # Try and scoop out a band name if it exists 
+    band_description = None
+    with rasterio.open(indicator_file) as src: 
+        band_description = src.descriptions[indicator_file_band - 1]
+
     # Prepare result dictionary with metadata
     result_dict = {
         'indicator_value': result,
-        'band': indicator_file_band,
+        'band': band_description if band_description else f'Band {indicator_file_band}',
     }
     
     # Add region metadata if specified
@@ -209,7 +245,20 @@ def cli():
         help='One or more values in the specified column to filter specific regions. '
              'If column is specified without values, all unique values will be processed.'
     )
+
+    parser.add_argument(
+        '--arithmetic-mean',
+        action='store_true',
+        help='Calculate arithmetic mean instead of geometric mean. '
+             'Use only for PARC-connectedness indicator.'
+    )
     
+    parser.add_argument(
+        '--use-coverage-weights',
+        action='store_true',
+        help='Generate coverage weights based on raster cell overlap with region.'
+    )
+
     parser.add_argument(
         '--verbose',
         action='store_true',
@@ -236,6 +285,8 @@ def cli():
             indicator_file_band=args.indicator_file_band,
             region_column=args.region_column,
             region_values=args.region_values,
+            arithmetic_mean=args.arithmetic_mean,
+            use_coverage_weights=args.use_coverage_weights,
         )
     except Exception as e:
         logger.error(f"Error processing data: {e}")

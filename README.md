@@ -53,7 +53,7 @@ indicator-summary indicator.tif weights.tif regions.shp -o results.csv
 ### Example use with package data 
 ```bash
 cd indicator_data/data 
-indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson -o results.csv  
+indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif -o results.csv  
 ```
 
 ### Filter by a specific region
@@ -61,7 +61,7 @@ indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson
 Calculate indicator for a specific region using column name and row value to specify the focal region:
 
 ```bash
-indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson \
+indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif \
     --column region \
     --values "Hobart" \
     -o results.csv

@@ -1,3 +1,6 @@
+import logging
+from typing import Union
+
 import rasterio
 from rasterio import windows
 from rasterio import Affine
@@ -5,6 +8,13 @@ from rasterio.features import geometry_mask, geometry_window
 import geopandas as gpd
 import numpy as np
 import json
+
+try:
+    from exactextract import exact_extract
+except ImportError:
+    exact_extract = None
+
+logger = logging.getLogger(__name__)
 
 class RasterioDatasetShim:
     """Used in rasterio.features.geometry_window"""
@@ -76,6 +86,8 @@ def read_raster_window(
     src_raster: str,
     src_region: gpd.GeoDataFrame,
     band: int = 1,
+    all_touched: bool = False,
+    use_coverage_weights: bool = True,
 ) -> np.ndarray:
     """Read a specific window from a raster file.
 
@@ -87,20 +99,41 @@ def read_raster_window(
         The region vector data.
     band : int, optional
         The band number to read, by default 1.
+    all_touched : bool, optional
+        Whether to consider all pixels touched by geometries, by default False. 
+        If False, only pixels whose centre is within the polygon are included.
+    use_coverage_weights : bool, optional
+        Whether to use coverage weights when reading the raster, by default True.
 
     Returns
     -------
     np.ndarray
         The masked data read from the specified window.
     """     
-    with rasterio.open(src_raster) as src:
-        mask, window, features_transform = _create_raster_mask_from_features(
-            src_region,
-            src.profile,
-        )
+
+    if use_coverage_weights: 
+        if exact_extract is None:
+            logger.warning(
+            "exactextract package is required for generate_coverage_weights function," \
+            "but cannot be loaded. Results won't have coverage weights applied.")
+        else:
+            extracted = exact_extract(
+                src_raster,
+                src_region,
+                ["values", "coverage"]
+            )
+            values = extracted[0]["properties"]["values"]
+            coverage = extracted[0]["properties"]["coverage"]
+            values *= coverage
+            return values
     
-        indicator_data = src.read(band, window=window, masked=True)
-        indicator_data.mask = np.maximum(indicator_data.mask, mask)
-    
-    return indicator_data
-    
+    else:   
+        with rasterio.open(src_raster) as src:
+            mask, window, features_transform = _create_raster_mask_from_features(
+                src_region,
+                src.profile,
+                all_touched=all_touched,
+            )
+            data = src.read(band, window=window, masked=True)
+            data.mask = np.maximum(data.mask, mask)
+        return data

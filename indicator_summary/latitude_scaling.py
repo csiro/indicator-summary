@@ -93,6 +93,7 @@ def generate_latitude_weights(
     b: float = 6356752.3142,
     max_cell_area_m2: float = 854796.6692281166, # 30 arcsec
     target_units: str = "m2",
+    all_touched: bool = False
 ) -> np.ndarray:
     """
     Generate latitude weights for global clusters.
@@ -117,6 +118,7 @@ def generate_latitude_weights(
         mask, window, transform = _create_raster_mask_from_features(
             src_region,
             src.profile,
+            all_touched = all_touched
         )
         shape = mask.shape
                     

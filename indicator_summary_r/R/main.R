@@ -11,7 +11,11 @@
 #' @param region_column Character. Column name in region file to filter by (optional).
 #' @param region_values Character vector. Values in region_column to filter specific regions.
 #'   If NULL and region_column is specified, processes all unique values in that column.
-#'
+#'@ param arithmetic_mean Logical. If TRUE, calculates arithmetic mean instead of
+#'   double weighted geometric mean (default: FALSE).
+#' @param calculate_coverage Logical. If TRUE, calculates pixel coverage and applies it
+#'   to indicator and weights (default: FALSE).
+
 #' @return A data.frame with results for each region processed, containing:
 #'   \itemize{
 #'     \item indicator_value: The calculated biodiversity indicator
@@ -54,26 +58,28 @@
 #' )
 #' }
 calculate_indicator_summary <- function(indicator_file,
-                                        weights_file,
                                         region_file,
+                                        weights_file = NULL,
                                         output_csv = NULL,
                                         indicator_file_band = 1,
                                         region_column = NULL,
-                                        region_values = NULL) {
+                                        region_values = NULL,
+                                        arithmetic_mean = FALSE,
+                                        calculate_coverage = FALSE) {
   
   # Read the base region file
-  base_gdf <- sf::st_read(region_file, quiet = TRUE)
+  gdf <- sf::st_read(region_file, quiet = TRUE)
   
   # Determine which regions to process
   if (!is.null(region_column) && !is.null(region_values)) {
     # Validate column exists
-    if (!(region_column %in% names(base_gdf))) {
+    if (!(region_column %in% names(gdf))) {
       stop(sprintf("Column '%s' not found in region file. Available columns: %s",
-                   region_column, paste(names(base_gdf), collapse = ", ")))
+                   region_column, paste(names(gdf), collapse = ", ")))
     }
     
     # Validate all values exist
-    available_values <- unique(base_gdf[[region_column]])
+    available_values <- unique(gdf[[region_column]])
     missing_values <- setdiff(region_values, available_values)
     if (length(missing_values) > 0) {
       stop(sprintf("Region values not found: %s. Available values: %s",
@@ -82,54 +88,52 @@ calculate_indicator_summary <- function(indicator_file,
     }
   } else if (!is.null(region_column)) {
     # If column specified but no values, process all unique values
-    region_values <- unique(base_gdf[[region_column]])
     message(sprintf("Processing all %d regions in column '%s'", 
-                    length(region_values), region_column))
+                    dim(gdf)[1]), region_column)
   } else {
     # No filtering - process entire file as one region
-    region_values <- list(NULL)
+    message(sprintf("Processing all %d regions in '%s'", 
+                    dim(gdf)[1]), region_file)
   }
   
-  # Process each region
-  results_list <- list()
-  
-  for (i in seq_along(region_values)) {
-    region_value <- region_values[[i]]
-    
-    if (!is.null(region_value)) {
-      message(sprintf("Processing region: %s = %s", region_column, region_value))
-      region_gdf <- base_gdf[base_gdf[[region_column]] == region_value, ]
-    } else {
-      message("Processing entire region file")
-      region_gdf <- base_gdf
-    }
-    
-    if (nrow(region_gdf) == 0) {
-      warning(sprintf("No features found for %s = %s, skipping", 
-                      region_column, region_value))
-      next
-    }
-    
-    # Generate latitude weights
-    weights_lat <- generate_latitude_weights(
+  # Generate latitude weights
+  weights_lat <- generate_latitude_weights(
       src_raster = indicator_file,
-      src_region = region_gdf
-    )
-    
+      src_region = gdf
+  )
+
     # Load the indicator data
-    indicator_data <- read_raster_window(
-      src_raster = indicator_file,
-      src_region = region_gdf,
-      band = indicator_file_band
-    )
+  indicator_data <- read_raster_window(
+    src_raster = indicator_file,
+    src_region = gdf,
+    band = indicator_file_band
+  )
     
-    # Load the habitat weights data
+  weights_data <- NULL
+  if(!is.null(weights_file)) {
     weights_data <- read_raster_window(
       src_raster = weights_file,
-      src_region = region_gdf,
-      band = 1
+      src_region = gdf,
+    band = 1
+  )}
+
+  if(isTRUE(calculate_coverage)) {
+    coverage <- generate_pixel_coverage(
+      raster = indicator_data,
+      src_region = gdf
     )
+    indicator_data = indicator_data * coverage
+    weights_lat = weights_lat * coverage
+    if(!is.null(weights_data)) {
+      weights_data = weights_data * coverage
+    }
+  }
+  
+  if(isTRUE(arithmetic_mean)) {
+    result_raster <- indicator_data * weights_lat
+    result <- terra::global(result_raster, fun = "mean", na.rm = TRUE)[1,1] 
     
+  } else {
     # Calculate the weighted geometric mean
     result <- double_weighted_geometric_mean_3d(
       indicator = indicator_data,
@@ -137,42 +141,36 @@ calculate_indicator_summary <- function(indicator_file,
       latitude_weights = weights_lat
     )
     
-    message(sprintf("Calculated indicator value: %.6f", result))
+  message(sprintf("Calculated indicator value: %.6f", result))
     
-    # Prepare result data frame
-    result_df <- data.frame(
-      indicator_value = result,
-      band = indicator_file_band,
-      stringsAsFactors = FALSE
-    )
+  # Prepare result data frame
+  result_df <- data.frame(
+    indicator_value = result,
+    band = indicator_file_band,
+    stringsAsFactors = FALSE
+  )
     
-    # Add region metadata if specified
-    if (!is.null(region_column) && !is.null(region_value)) {
-      result_df[[region_column]] <- region_value
-    }
-    
-    results_list[[i]] <- result_df
+  # Add region metadata if specified
+  if (!is.null(region_column) && !is.null(region_value)) {
+    result_df[[region_column]] <- region_value
   }
-  
-  # Combine all results
-  results_df <- do.call(rbind, results_list)
   
   # Save to CSV if output file specified
   if (!is.null(output_csv)) {
     # Append to existing file or create new one
     if (file.exists(output_csv)) {
-      write.table(results_df, output_csv, 
+      write.table(result_df, output_csv, 
                   sep = ",", 
                   append = TRUE, 
                   col.names = FALSE, 
                   row.names = FALSE,
                   quote = FALSE)
     } else {
-      write.csv(results_df, output_csv, row.names = FALSE, quote = FALSE)
+      write.csv(result_df, output_csv, row.names = FALSE, quote = FALSE)
     }
     message(sprintf("Results for %d region(s) saved to %s", 
-                    nrow(results_df), output_csv))
+                    nrow(result_df), output_csv))
   }
   
-  return(results_df)
+  return(result_df)
 }

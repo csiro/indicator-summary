@@ -39,3 +39,17 @@ read_raster_window <- function(src_raster, src_region, band = 1) {
   
   return(raster_masked)
 }
+
+generate_pixel_coverage <- function(raster, src_region) {
+  
+  # Extract with cell numbers to know where to put values back
+  extracted <- terra::extract(raster, src_region, weights = TRUE, cells = TRUE)
+  
+  # Create a new raster with same structure, initialized to NA
+  coverage_raster <- terra::rast(raster)
+  terra::values(coverage_raster) <- NA
+  coverage_raster[!is.na(raster)] <- 0  
+  coverage_raster[extracted$cell] <- extracted$weight
+
+  return(coverage_raster)
+}

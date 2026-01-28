@@ -89,11 +89,11 @@ calculate_indicator_summary <- function(indicator_file,
   } else if (!is.null(region_column)) {
     # If column specified but no values, process all unique values
     message(sprintf("Processing all %d regions in column '%s'", 
-                    dim(gdf)[1]), region_column)
+                    dim(gdf)[1], region_column))
   } else {
     # No filtering - process entire file as one region
     message(sprintf("Processing all %d regions in '%s'", 
-                    dim(gdf)[1]), region_file)
+                    dim(gdf)[1], region_file))
   }
   
   # Generate latitude weights

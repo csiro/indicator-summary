@@ -140,6 +140,7 @@ calculate_indicator_summary <- function(indicator_file,
       pristine_habitat_weights = weights_data,
       latitude_weights = weights_lat
     )
+  }
     
   message(sprintf("Calculated indicator value: %.6f", result))
     

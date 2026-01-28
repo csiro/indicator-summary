@@ -89,10 +89,12 @@ def latitude_rescaler(
 def generate_latitude_weights(
     src_raster: str,
     src_region: gpd.GeoDataFrame,
+    data_mask: np.ndarray = None,
     a: float = 6378137,
     b: float = 6356752.3142,
     max_cell_area_m2: float = 854796.6692281166, # 30 arcsec
     target_units: str = "m2",
+    all_touched: bool = False,
 ) -> np.ndarray:
     """
     Generate latitude weights for global clusters.
@@ -117,6 +119,7 @@ def generate_latitude_weights(
         mask, window, transform = _create_raster_mask_from_features(
             src_region,
             src.profile,
+            all_touched = all_touched,
         )
         shape = mask.shape
                     
@@ -127,7 +130,11 @@ def generate_latitude_weights(
         target_units = target_units,
     )
     weights_2D = np.tile(weights_1D[:, np.newaxis], (1, shape[1]))
+    if data_mask is not None:
+        mask = np.maximum(mask, data_mask)
     weights_2D = np.ma.array(weights_2D, mask = mask)
-        
+
+    print(f"Latitude weights shape: {weights_2D.shape}, compressed shape: {weights_2D.compressed().shape}")
+
     return weights_2D
 

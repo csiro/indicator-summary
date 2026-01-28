@@ -6,8 +6,8 @@ import pandas as pd
 import geopandas as gpd
 
 from indicator_summary.latitude_scaling import generate_latitude_weights
-from indicator_summary.geometric_mean import double_weighted_geometric_mean_2D, double_weighted_geometric_mean_3D
-from indicator_summary.spatial import read_raster_window
+from indicator_summary.geometric_mean import double_weighted_geometric_mean_3D
+from indicator_summary.spatial import read_raster_window, generate_pixel_coverage
  
 logging.basicConfig()
 logger = logging.getLogger(__name__)
@@ -22,6 +22,7 @@ def main(
     region_column: str = None,
     region_values: Union[str, list] = None,
     arithmetic_mean: bool = False,
+    calculate_coverage: bool = False
 ):
     """ Main function to calculate a regional biodiversity indicator summary.
 
@@ -47,6 +48,8 @@ def main(
     arithmetic_mean : bool, optional
         If True, calculates arithmetic mean instead of geometric mean. Default is False. 
         This should only be True for the PARC-connectedness indicator.
+    calculate_coverage : bool, optional
+        If True, calculates the fraction of each pixel covered by the region_file.
 
     Returns
     -------
@@ -83,25 +86,47 @@ def main(
         gdf = gdf.loc[gdf[region_column].isin(region_values), :]
         logger.info(f"Processing regions with {region_column} in {region_values}")
         
-    # Generate weights
-    weights = generate_latitude_weights(
-        src_raster=indicator_file,
-        src_region=gdf,
-    )
-    
+    all_touched = False
+    if calculate_coverage:
+        all_touched = True
+    logger.info(f"All touched set to {all_touched} for rasterization.")
+
     # Load the indicator data
     indicator_data = read_raster_window(
         src_raster=indicator_file,
         src_region=gdf,
         band=indicator_file_band,
+        all_touched=all_touched,
     ) 
+
     # Conditionally load weights data
+    weights_data = None
     if weights_file is not None:
         weights_data = read_raster_window(
             src_raster=weights_file,
             src_region=gdf,
             band=1,
+            all_touched=all_touched,
         )
+    
+    # Generate weights
+    weights = generate_latitude_weights(
+        src_raster=indicator_file,
+        src_region=gdf,
+        data_mask=indicator_data.mask,
+        all_touched=all_touched,
+    )
+
+    if calculate_coverage:
+        coverage = generate_pixel_coverage(
+            indicator_file, gdf, data_mask=indicator_data.mask
+        )
+        logger.info("Calculated pixel coverage for the region.")
+        
+        indicator_data *= coverage
+        weights *= coverage
+        if weights_data is not None:
+            weights_data *= coverage
     
     # Calculate the double weighted geometric mean or arithmetic mean
     if arithmetic_mean:
@@ -130,7 +155,7 @@ def main(
         _save_to_csv(result_dict, output_csv)
         logger.info(f"Results saved to {output_csv}")
     else:
-        print(f"Result: {result_dict}")
+        print(result_dict)
     
     return result_dict
 
@@ -209,6 +234,21 @@ def cli():
         help='One or more values in the specified column to filter specific regions. '
              'If column is specified without values, all unique values will be processed.'
     )
+
+    parser.add_argument(
+        '--arithmetic-mean',
+        action='store_true',
+        help='Calculate arithmetic mean instead of geometric mean. '
+             'Use only for PARC-connectedness indicator.'
+    )
+
+    parser.add_argument(
+        '--calculate-coverage',
+        action='store_true',
+        help='Calculate pixel coverage fractions for the region, '
+            ' and weight the indicator and weights data accordingly. '
+            'May be slow for complex geometries. '
+    )
     
     parser.add_argument(
         '--verbose',
@@ -236,6 +276,8 @@ def cli():
             indicator_file_band=args.indicator_file_band,
             region_column=args.region_column,
             region_values=args.region_values,
+            arithmetic_mean=args.arithmetic_mean,
+            calculate_coverage=args.calculate_coverage
         )
     except Exception as e:
         logger.error(f"Error processing data: {e}")

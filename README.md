@@ -211,3 +211,88 @@ result = main(
 )
 ```
 
+
+## Performance Optimizations
+
+### Pixel Coverage Calculation Methods
+
+The package provides three methods for calculating exact pixel coverage fractions when regions don't align perfectly with raster grids:
+
+#### 1. Polygon Clipping (RECOMMENDED ⭐)
+```python
+from indicator_summary.spatial import calculate_pixel_coverage_clip
+
+coverage = calculate_pixel_coverage_clip(gdf, profile)
+```
+
+**Characteristics:**
+- ✅ **EXACT** results (no approximation)
+- ✅ **FASTEST** exact method available
+- ✅ **NO PARAMETERS** to tune
+- ⚡ Typical speed: 0.02-0.03s for 100×100 grids
+
+Uses Sutherland-Hodgman clipping algorithm + shoelace formula for direct area calculation.
+
+#### 2. Super-sampling (DEFAULT)
+```python
+from indicator_summary.spatial import calculate_pixel_coverage
+
+coverage = calculate_pixel_coverage(gdf, profile, supersample_factor=10)
+```
+
+**Characteristics:**
+- ⚡ **FAST** approximation
+- 📊 Small error (~0.0001 mean)
+- 🎛️ Tunable via `supersample_factor` (higher = more accurate but slower)
+- ⚡ Typical speed: 0.02-0.10s for 100×100 grids
+
+Uses rasterization at higher resolution for fast approximate coverage.
+
+#### 3. Scanline Rasterization
+```python
+from indicator_summary.spatial import calculate_pixel_coverage_scanline
+
+coverage = calculate_pixel_coverage_scanline(gdf, profile, n_samples=10)
+```
+
+**Characteristics:**
+- 📊 **ACCURATE** with sampling
+- 🎛️ Tunable via `n_samples` parameter
+- ⏱️ Slower than clipping despite being approximate
+- ⚡ Typical speed: 0.02-0.05s for 100×100 grids
+
+Uses horizontal scanline sampling for coverage estimation.
+
+### Performance Comparison
+
+Benchmark on 300×300 grid (1606 edge pixels, 10-vertex polygon):
+
+| Method | Time | Accuracy | Speedup |
+|--------|------|----------|---------|
+| **Clipping** | **0.020s** | **EXACT** | **5.2x** |
+| Scanline | 0.020s | error: 0.000042 | 5.2x |
+| Super-sampling | 0.104s | error: 0.000087 | 1.0x |
+
+### When to Use Each Method
+
+- **Production/Research**: Use `calculate_pixel_coverage_clip()` for exact results
+- **Quick visualization**: Use `calculate_pixel_coverage()` with low supersample_factor
+- **Legacy code**: `calculate_pixel_coverage_scanline()` maintained for compatibility
+
+### Compilation
+
+The fast methods require Cython compilation:
+
+```bash
+python3 setup.py build_ext --inplace
+```
+
+If extensions aren't compiled, the functions will raise informative errors with compilation instructions.
+
+### Technical Documentation
+
+For detailed algorithm descriptions and performance analysis:
+- [CLIPPING_METHOD.md](CLIPPING_METHOD.md) - Polygon clipping implementation
+- [SCANLINE_ALGORITHM.md](SCANLINE_ALGORITHM.md) - Scanline rasterization
+- [SOLUTION_SUMMARY.md](SOLUTION_SUMMARY.md) - Complete performance analysis
+

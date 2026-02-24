@@ -14,10 +14,19 @@ Rscript install.R
 ```r
 # Install dependencies
 install.packages(c("terra", "sf"))
+install.packages("pkgbuild")
 
-# Install package from source
-install.packages("/home/war42q/indicator-summary/indicator_summary_r", 
-                 repos = NULL, type = "source")
+# Works from either repo root or indicator_summary_r
+pkg_path <- if (file.exists("DESCRIPTION")) {
+  "."
+} else if (file.exists("indicator_summary_r/DESCRIPTION")) {
+  "indicator_summary_r"
+} else {
+  stop("Could not find package directory. Set working directory to repo root or indicator_summary_r.")
+}
+
+tarball <- pkgbuild::build(path = pkg_path, dest_path = tempdir())
+install.packages(tarball, repos = NULL, type = "source")
 ```
 
 ### Option 3: Using devtools

@@ -134,7 +134,5 @@ def generate_latitude_weights(
         mask = np.maximum(mask, data_mask)
     weights_2D = np.ma.array(weights_2D, mask = mask)
 
-    print(f"Latitude weights shape: {weights_2D.shape}, compressed shape: {weights_2D.compressed().shape}")
-
     return weights_2D
 

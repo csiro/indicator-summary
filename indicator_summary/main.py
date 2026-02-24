@@ -22,7 +22,8 @@ def main(
     region_column: str = None,
     region_values: Union[str, list] = None,
     arithmetic_mean: bool = False,
-    calculate_coverage: bool = False
+    calculate_coverage: bool = False,
+    coverage_method: str = "approximate",
 ):
     """ Main function to calculate a regional biodiversity indicator summary.
 
@@ -50,6 +51,8 @@ def main(
         This should only be True for the PARC-connectedness indicator.
     calculate_coverage : bool, optional
         If True, calculates the fraction of each pixel covered by the region_file.
+    coverage_method : str, optional
+        Method to use for calculating pixel coverage. Options are "exact", "approximate", or "auto". Default is "approximate".
 
     Returns
     -------
@@ -57,6 +60,8 @@ def main(
         List of dictionaries, each containing the result and metadata for one region.
 
     """
+    print(f"Calculate coverage: {calculate_coverage}, method: {coverage_method}")
+
     if (region_values is not None) and (not region_column):
         raise ValueError("region_column must be specified if region_values are provided.")
 
@@ -119,7 +124,8 @@ def main(
 
     if calculate_coverage:
         coverage = generate_pixel_coverage(
-            indicator_file, gdf, data_mask=indicator_data.mask
+            indicator_file, gdf, data_mask=indicator_data.mask, 
+            method=coverage_method
         )
         logger.info("Calculated pixel coverage for the region.")
         

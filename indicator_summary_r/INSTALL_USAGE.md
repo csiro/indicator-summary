@@ -53,9 +53,22 @@ Rscript verify_install.R
 From R console:
 ```r
 install.packages(c("terra", "sf"))
-install.packages("/home/war42q/indicator-summary/indicator_summary_r", 
-                 repos = NULL, type = "source")
+install.packages("pkgbuild")
+
+# Works from either repo root or indicator_summary_r
+pkg_path <- if (file.exists("DESCRIPTION")) {
+  "."
+} else if (file.exists("indicator_summary_r/DESCRIPTION")) {
+  "indicator_summary_r"
+} else {
+  stop("Could not find package directory. Set working directory to repo root or indicator_summary_r.")
+}
+
+tarball <- pkgbuild::build(path = pkg_path, dest_path = tempdir())
+install.packages(tarball, repos = NULL, type = "source")
 ```
+
+This keeps the install step in the familiar `install.packages(...)` style while avoiding direct `R CMD INSTALL` calls.
 
 ## Quick Usage
 

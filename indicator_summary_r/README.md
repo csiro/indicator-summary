@@ -25,9 +25,9 @@ result <- calculate_indicator_summary(
 print(result)
 ```
 
-## Use examples
+## Use 
 
-### Process Specific Regions
+### Process specific regions
 
 Calculate indicators for specific regions by filtering on a column:
 

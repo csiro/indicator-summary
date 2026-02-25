@@ -27,14 +27,16 @@ Where $$X_i$$ is grid cell $$i$$ of the gridded indicator file, $$A_i$$ is grid 
 
 For PARC-connectedness, we simply use an arithmetic mean (but still with scaling to account for the latitude effects on grid cells sizes).
 
-## Installation
+## Installation  
+
+What follows is guidance on installing and using the Python version of `indicator_summary`. If you'd prefer to use R, go [here](indicator_summary_r) for an R implementation 
 
 ```bash
 cd /home/war42q/indicator-summary
 pip install -e .
 ```
 
-## Command Line Interface
+## Command line interface
 
 After installation, you can use the `indicator-summary` command from anywhere.  
 
@@ -42,7 +44,7 @@ After installation, you can use the `indicator-summary` command from anywhere.
 indicator-summary --help
 ```
 
-### Basic usage
+### Basic use
 
 Calculate indicator for a region/regions specified in a vector file:
 
@@ -52,7 +54,7 @@ indicator-summary indicator.tif weights.tif regions.shp -o results.csv
  
 ### Example use with package data 
 ```bash
-cd indicator_data/data 
+cd indicator_summary/data 
 indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson -o results.csv  
 ```
 
@@ -61,7 +63,7 @@ indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson
 Calculate indicator for a specific region using column name and row value to specify the focal region:
 
 ```bash
-indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson \
+indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif \
     --column region \
     --values "Hobart" \
     -o results.csv

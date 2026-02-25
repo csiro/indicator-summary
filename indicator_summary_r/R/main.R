@@ -1,4 +1,4 @@
-#' Calculate Regional Biodiversity Indicator Summary
+#' Calculate regional biodiversity indicator summary
 #'
 #' Main function to calculate a regional biodiversity indicator summary from
 #' raster data. Supports filtering by specific regions from a vector file.
@@ -11,7 +11,7 @@
 #' @param region_column Character. Column name in region file to filter by (optional).
 #' @param region_values Character vector. Values in region_column to filter specific regions.
 #'   If NULL and region_column is specified, processes all unique values in that column.
-#'@ param arithmetic_mean Logical. If TRUE, calculates arithmetic mean instead of
+#' @param arithmetic_mean Logical. If TRUE, calculates arithmetic mean instead of
 #'   double weighted geometric mean (default: FALSE).
 #' @param calculate_coverage Logical. If TRUE, calculates pixel coverage and applies it
 #'   to indicator and weights (default: FALSE).
@@ -152,8 +152,8 @@ calculate_indicator_summary <- function(indicator_file,
   )
     
   # Add region metadata if specified
-  if (!is.null(region_column) && !is.null(region_value)) {
-    result_df[[region_column]] <- region_value
+  if (!is.null(region_column) && !is.null(region_values)) {
+    result_df[[region_column]] <- region_values
   }
   
   # Save to CSV if output file specified

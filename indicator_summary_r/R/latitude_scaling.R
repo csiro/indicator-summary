@@ -1,4 +1,4 @@
-#' Calculate Latitude-Based Cell Area Weights
+#' Calculate latitude-based cell area weights
 #'
 #' Scale the area of raster cells based on latitude using an ellipsoidal Earth model.
 #'
@@ -80,7 +80,7 @@ latitude_rescaler <- function(src_raster,
 }
 
 
-#' Generate Latitude Weights for Regional Analysis
+#' Generate latitude weights for regional summary
 #'
 #' Generate a 2D matrix of latitude-based area weights for a cropped/masked raster region.
 #'

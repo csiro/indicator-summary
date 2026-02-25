@@ -1,13 +1,14 @@
 Package: indicatorsummary
 Type: Package
-Title: Regional Biodiversity Indicator Summary Calculations
+Title: Regional biodiversity indicator summaries
 Version: 0.1.0
 Authors@R: c(
     person("CSIRO", email = "chris.ware@csiro.au", role = c("aut", "cre"))
     )
 Description: Calculate regional biodiversity indicator summaries from gridded 
     raster data using weighted geometric means. Supports filtering by regions
-    from vector files and accounts for latitude-based area scaling.
+    from vector files and accounts for latitude-based area scaling and 
+    grid-cell area covered by vector data.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
@@ -19,4 +20,4 @@ Imports:
     methods
 Suggests:
     testthat (>= 3.0.0)
-RoxygenNote: 7.0.0
+RoxygenNote: 7.2.3

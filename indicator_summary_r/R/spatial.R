@@ -1,4 +1,4 @@
-#' Read Raster Window for Specific Region
+#' Read raster window for specific region
 #'
 #' Reads a raster file and crops/masks it to a specific region from a vector file.
 #'

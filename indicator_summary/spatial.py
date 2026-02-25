@@ -46,7 +46,7 @@ def _create_raster_mask_from_features(
     all_touched: bool = False,
     invert: bool = False,
 ) -> tuple:
-    """Matches GDAL crop utils in R and QGIS
+    """Mimics GDAL crop utils in R and QGIS
 
     Returns
     -------

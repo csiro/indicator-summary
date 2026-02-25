@@ -83,7 +83,7 @@ indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif
 
 ### Specify band number
 
-Out indicator data is published as annual files. However, in case it is desirable to save as a multi-band raster, summaries can be calculated by band:  
+Our indicator data is published as annual files. However, in case it is desirable to save as a multi-band raster, summaries can be calculated by band:  
 
 ```bash
 indicator-summary indicator.tif regions.shp weights.tif \

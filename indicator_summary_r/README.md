@@ -58,7 +58,8 @@ result <- calculate_indicator_summary(
 
 ### Specify Different Band
 
-Use a specific band from a multi-band raster:
+Out indicator data is published as annual files. However, in case it is desirable to save as a multi-band raster, summaries can be calculated by band:  
+
 
 ```r
 result <- calculate_indicator_summary(

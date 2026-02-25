@@ -19,11 +19,14 @@ First, data are computed on a grid defined by the EPSG:4326 spatial coordinate r
 Second, for the BHI, BERI, and PARC-representativeness, to consider the compositional overlap between grid cells, we use a weighted mean, and specifically, a weighted geometric mean:   
 
 $$
-X_r = e^{\frac{\sum_{i=1}^{n}\left( W_i \cdot \frac{\log(X_i)}{A_i} \right)}
-               {\sum_{i=1}^{n}\left( W_i \cdot \frac{1}{A_i} \right)}}
-$$  
+X_r = \exp\!\left( 
+    \frac{\sum_{i=1}^{R} g_i w_i \ln(X_i)}
+         {\sum_{i=1}^{R} g_i w_i}
+\right)
+$$
+
   
-Where $$X_i$$ is grid cell $$i$$ of the gridded indicator file, $$A_i$$ is grid cell $$i$$ of the weights file, and $$W_i$$ is the latitudinal scaler applied to grid cell $i$.
+Where $$X_i$$ is grid cell $$i$$ of the gridded indicator file, $$w_i$$ is grid cell $$i$$ of the weights file, and $$g_i$$ is the latitudinal scaler applied to grid cell $i$.
 
 For PARC-connectedness, we simply use an arithmetic mean (but still with scaling to account for the latitude effects on grid cells sizes).
 
@@ -80,7 +83,7 @@ indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif
 
 ### Specify band number
 
-Use a specific band from the indicator file:
+Out indicator data is published as annual files. However, in case it is desirable to save as a multi-band raster, summaries can be calculated by band:  
 
 ```bash
 indicator-summary indicator.tif regions.shp weights.tif \

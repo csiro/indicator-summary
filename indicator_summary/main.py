@@ -22,7 +22,7 @@ def main(
     region_column: str = None,
     region_values: Union[str, list] = None,
     arithmetic_mean: bool = False,
-    calculate_coverage: bool = False,
+    calculate_coverage: bool = True,
     coverage_method: str = "approximate",
 ):
     """ Main function to calculate a regional biodiversity indicator summary.
@@ -249,11 +249,13 @@ def cli():
     )
 
     parser.add_argument(
-        '--calculate-coverage',
-        action='store_true',
-        help='Calculate pixel coverage fractions for the region, '
-            ' and weight the indicator and weights data accordingly. '
-            'May be slow for complex geometries. '
+        '--dont-calculate-coverage',
+        dest='calculate_coverage',
+        action='store_false',
+        default=True,
+        help='Whether to calculate pixel coverage fractions for the region and '
+            'weight the indicator and weights data accordingly (default: True). '
+            'Use --dont-calculate-coverage to disable. '
     )
     
     parser.add_argument(

@@ -49,13 +49,13 @@ indicator-summary --help
 Calculate indicator for a region/regions specified in a vector file:
 
 ```bash
-indicator-summary indicator.tif weights.tif regions.shp -o results.csv
+indicator-summary indicator.tif regions.shp weights.tif -o results.csv
 ```
  
 ### Example use with package data 
 ```bash
 cd indicator_summary/data 
-indicator-summary bhi-example.tif bhi-weights-example.tif example-region.geojson -o results.csv  
+indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif -o results.csv  
 ```
 
 ### Filter by a specific region
@@ -72,9 +72,9 @@ indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif
 ### Filter by multiple regions 
  
 ```bash 
-indicator-summary indicator.tif weights.tif regions.shp \
-    --column country_name \
-    --values "Australia" "Brazil" "Canada" \
+indicator-summary bhi-example.tif example-region.geojson bhi-weights-example.tif \
+    --column region \
+    --values "Hobart" "Clarence" \
     -o results.csv
 ``` 
 
@@ -83,10 +83,14 @@ indicator-summary indicator.tif weights.tif regions.shp \
 Use a specific band from the indicator file:
 
 ```bash
-indicator-summary indicator.tif weights.tif regions.shp \
+indicator-summary indicator.tif regions.shp weights.tif \
     --band 2 \
     -o results.csv
 ```
+
+### Polygon grid cell coverage  
+
+Note that, by default, the method will take into account the fraction of a grid cell covered by the region of interest geometries. This can be a time consuming operation to calculate for large or complex geometries, and so an approximation is used by default. If required (and/or for smaller regions) an exact method is available in the Python API (via the `coverage_method` parameter in the `main` function). Alternatively, calculating coverage can be turned off in the CLI by passing the `--dont-calculate-coverage` flag, or in the Python API by setting the `calculate_coverage` to `False.`
 
 ## Python API
 
@@ -98,16 +102,16 @@ from indicator_summary.main import main
 # Calculate for entire region file
 result = main(
     indicator_file="indicator.tif",
-    weights_file="weights.tif",
     region_file="regions.shp",
+    weights_file="weights.tif",
     output_csv="results.csv"
 )
 
 # Calculate for specific region
 result = main(
     indicator_file="indicator.tif",
-    weights_file="weights.tif",
     region_file="regions.shp",
+    weights_file="weights.tif",
     output_csv="results.csv",
     region_column="country_name",
     region_values="Australia"
@@ -128,20 +132,8 @@ Example output:
 
 | indicator_value | band | country |
 |-----------------|------|--------------|
-| 0.8234          | 1    | Australia    |
+| 0.78          | 1    | Australia    |
 
-## CLI Options
-
-- `indicator_file`: (required) Path to the indicator raster file
-- `weights_file`: (required) Path to the weights raster file
-- `region_file`: (required) Path to the region vector file
-- `-o, --output`: Path to save results as CSV (appends if file exists)
-- `-b, --band`: Band number to read from indicator file (default: 1)
-- `-c, --column`: Column name in region file to filter by
-- `-v, --values`: One or more values in the specified column to filter. If column is specified without values, all unique values will be processed.
-- `--verbose`: Enable verbose logging
-
-**Note:** If `--column` is specified without `--values`, all unique values in that column will be processed.
 
 ## Batch Processing Multiple Regions
 
@@ -166,14 +158,14 @@ Because biodiversity scales in an inherently non-additive manner, summaries of c
 
 ```bash  
 # Process individual regions
-indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
+indicator-summary bhi-example.tif example-multiregion.geojson bhi-weights-example.tif \
     --column region --values "Hobart" -o hobart_results.csv
 
-indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
+indicator-summary bhi-example.tif example-multiregion.geojson bhi-weights-example.tif \
     --column region --values "Clarence" -o hobart_results.csv
 
 # Process combination of both regions
-indicator-summary bhi-example.tif bhi-weights-example.tif example-multiregion.geojson \
+indicator-summary bhi-example.tif example-multiregion.geojson bhi-weights-example.tif\
     --column region --values "Hobart" "Clarence" -o hobart_results.csv
 ```
 

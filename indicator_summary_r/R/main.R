@@ -135,7 +135,7 @@ calculate_indicator_summary <- function(indicator_file,
     
   } else {
     # Calculate the weighted geometric mean
-    result <- double_weighted_geometric_mean_3d(
+    result <- double_weighted_geometric_mean_2d(
       indicator = indicator_data,
       pristine_habitat_weights = weights_data,
       latitude_weights = weights_lat

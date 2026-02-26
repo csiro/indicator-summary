@@ -2,7 +2,7 @@ import logging
 
 import numpy as np
 
-def double_weighted_geometric_mean_3D(
+def double_weighted_geometric_mean_2D(
     indicator: np.ma.core.MaskedArray,
     pristine_habitat_weights: np.ma.core.MaskedArray,
     latitude_weights: np.ma.core.MaskedArray,
@@ -20,7 +20,7 @@ def double_weighted_geometric_mean_3D(
 
     Notes
     -----
-    This formulation is designed for 3D (or 2D) raster-like inputs.
+    This formulation is designed for 2D raster-like inputs.
     It's aimed at the proportionator endpoint, and assumes masked arrays as input.
     """
 
@@ -40,3 +40,27 @@ def double_weighted_geometric_mean_3D(
 
     return np.exp(np.ma.divide(numerator, denominator))
     
+def weighted_arithmetic_mean_2D(
+    indicator: np.ma.core.MaskedArray,
+    grid_cell_weights: np.ma.core.MaskedArray,
+    latitude_weights: np.ma.core.MaskedArray,
+):
+    """Calculate weighted arithmetic mean for the PARC-connectedness indicator.
+
+    Parameters
+    ----------
+    indicator : np.ma.core.MaskedArray
+        Biodiversity indicator value.
+    grid_cell_weights : np.ma.core.MaskedArray
+        Weights for each grid cell (e.g., proportion of land in each cell that is protected).
+    latitude_weights : np.ma.core.MaskedArray
+        Cell area weights.
+
+    Notes
+    -----
+    This formulation is designed for 2D raster-like inputs.
+    """
+    n_protected = indicator.count()
+    indicator *= (latitude_weights * grid_cell_weights)
+
+    return indicator.compressed().sum() / n_protected 

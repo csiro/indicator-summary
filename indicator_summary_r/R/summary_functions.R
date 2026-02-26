@@ -1,7 +1,7 @@
-#' Double Weighted Geometric Mean for 3D/2D Rasters
+#' Double Weighted Geometric Mean for 2D Rasters
 #'
 #' Calculate weighted geometric mean for biodiversity indicators using masked raster data.
-#' This function handles both 2D single-layer and 3D multi-layer raster inputs.
+#' This function handles 2D single-layer raster inputs.
 #'
 #' @param indicator SpatRaster. Biodiversity indicator values (masked).
 #' @param pristine_habitat_weights SpatRaster. Denominator weights (masked).
@@ -22,9 +22,9 @@
 #' indicator <- rast("indicator.tif")
 #' weights <- rast("weights.tif")
 #' lat_weights <- generate_latitude_weights("indicator.tif", region)
-#' result <- double_weighted_geometric_mean_3d(indicator, weights, lat_weights)
+#' result <- double_weighted_geometric_mean_2d(indicator, weights, lat_weights)
 #' }
-double_weighted_geometric_mean_3d <- function(indicator,
+double_weighted_geometric_mean_2d <- function(indicator,
                                               pristine_habitat_weights,
                                               latitude_weights) {
   
@@ -65,3 +65,46 @@ double_weighted_geometric_mean_3d <- function(indicator,
   
   return(result)
 }
+
+
+#' Weighted Arithmetic Mean for 2D Rasters
+#'
+#' Calculate weighted arithmetic mean for biodiversity indicators using masked raster data.
+#' This function is intended for the PARC-connectedness indicator. 
+#'
+#' @param indicator SpatRaster. Biodiversity indicator values (masked).
+#' @param grid_cell_weights SpatRaster. Weights for each grid cell.
+#' @param latitude_weights SpatRaster. Cell area weights based on latitude (masked).
+#'
+#' @return Numeric. The calculated weighted arithmetic mean indicator value.
+#'
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' library(terra)
+#' indicator <- rast("indicator.tif")
+#' grid_weights <- rast("weights.tif")
+#' lat_weights <- generate_latitude_weights("indicator.tif", region)
+#' result <- weighted_arithmetic_mean_2d(indicator, grid_weights, lat_weights)
+#' }
+weighted_arithmetic_mean_2d <- function(indicator,
+                                        grid_cell_weights,
+                                        latitude_weights) {
+
+  indicator_vals <- terra::values(indicator, mat = FALSE)
+  grid_vals <- terra::values(grid_cell_weights, mat = FALSE)
+  latitude_vals <- terra::values(latitude_weights, mat = FALSE)
+
+  n_protected <- sum(!is.na(indicator_vals))
+  if (n_protected == 0) {
+    warning("No valid indicator cells found after masking")
+    return(NA_real_)
+  }
+
+  weighted_indicator <- indicator_vals * (latitude_vals * grid_vals)
+
+  return(sum(weighted_indicator, na.rm = TRUE) / n_protected)
+}
+
+

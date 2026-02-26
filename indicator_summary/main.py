@@ -6,7 +6,7 @@ import pandas as pd
 import geopandas as gpd
 
 from indicator_summary.latitude_scaling import generate_latitude_weights
-from indicator_summary.geometric_mean import double_weighted_geometric_mean_3D
+from indicator_summary.summary_functions import double_weighted_geometric_mean_2D, weighted_arithmetic_mean_2D
 from indicator_summary.spatial import read_raster_window, generate_pixel_coverage
  
 logging.basicConfig()
@@ -16,7 +16,7 @@ logger.setLevel(logging.INFO)
 def main(
     indicator_file: str,
     region_file: str,
-    weights_file: str = None,
+    weights_file: str,
     output_csv: str = None,
     indicator_file_band: int = 1,
     region_column: str = None,
@@ -24,6 +24,7 @@ def main(
     arithmetic_mean: bool = False,
     calculate_coverage: bool = True,
     coverage_method: str = "approximate",
+    weights_are_percent: bool = False
 ):
     """ Main function to calculate a regional biodiversity indicator summary.
 
@@ -34,8 +35,10 @@ def main(
     region_file : str
         Path to the region vector file (e.g., shapefile).
     weights_file : str
-        Path to the weights raster file. Required for weighted calculations (BHI, 
-        BERI, PARC-representativeness). Not required for PARC-connectedness indicator.
+        Path to the weights raster file. Required for weighted calculations. 
+        For BHI, BERI, and PARC-representativeness, this is the file which represents
+        the pristine habitat weights. For PARC-connectedness, this is is the file 
+        which represents the proportion of land in each grid cell that is protected.
     output_csv : str, optional
         Path to save the results as CSV. If None, results are printed to stdout.
     indicator_file_band : int, optional
@@ -60,13 +63,8 @@ def main(
         List of dictionaries, each containing the result and metadata for one region.
 
     """
-    print(f"Calculate coverage: {calculate_coverage}, method: {coverage_method}")
-
     if (region_values is not None) and (not region_column):
         raise ValueError("region_column must be specified if region_values are provided.")
-
-    if (not arithmetic_mean) and (weights_file is None):
-        raise ValueError("weights_file must be provided for weighted geometric mean calculations.") 
 
     # Determine which regions to process
     gdf = gpd.read_file(region_file)
@@ -104,18 +102,26 @@ def main(
         all_touched=all_touched,
     ) 
 
-    # Conditionally load weights data
-    weights_data = None
-    if weights_file is not None:
-        weights_data = read_raster_window(
-            src_raster=weights_file,
-            src_region=gdf,
-            band=1,
-            all_touched=all_touched,
-        )
-    
+    # Load weights data
+    weights_data = read_raster_window(
+        src_raster=weights_file,
+        src_region=gdf,
+        band=1,
+        all_touched=all_touched,
+    )
+
+    if weights_are_percent:
+        weights_data = weights_data.astype("float32")  # Ensure it's float for division
+        weights_data /= 100.0
+    # Add a check in here...
+    else:
+        if weights_data.dtype == "uint8":
+            logger.warning(f"Weights data ({weights_file}) is uint8 but weights_are_percent is False. "
+                           "If weights are actually percentages, please set --weights-are-percent flag.")   
+
+
     # Generate weights
-    weights = generate_latitude_weights(
+    latitude_weights = generate_latitude_weights(
         src_raster=indicator_file,
         src_region=gdf,
         data_mask=indicator_data.mask,
@@ -130,18 +136,17 @@ def main(
         logger.info("Calculated pixel coverage for the region.")
         
         indicator_data *= coverage
-        weights *= coverage
-        if weights_data is not None:
-            weights_data *= coverage
+        latitude_weights *= coverage
+        weights_data *= coverage
     
     # Calculate the double weighted geometric mean or arithmetic mean
     if arithmetic_mean:
-        result = (indicator_data.compressed() * weights.compressed()).mean()
+        result = weighted_arithmetic_mean_2D(indicator_data, weights_data, latitude_weights)
     else:
-        result = double_weighted_geometric_mean_3D(
+        result = double_weighted_geometric_mean_2D(
             indicator=indicator_data,
             pristine_habitat_weights=weights_data,
-            latitude_weights=weights,
+            latitude_weights=latitude_weights,
         )
     
     logger.info(f"Calculated indicator value: {result}")
@@ -257,6 +262,13 @@ def cli():
             'weight the indicator and weights data accordingly (default: True). '
             'Use --dont-calculate-coverage to disable. '
     )
+
+    parser.add_argument(    
+        '--weights-are-percent',
+        action='store_true',
+        default=False,
+        help='Indicates that the weights raster values are percentages (0-100) and should be converted to fractions (0-1).'
+    )
     
     parser.add_argument(
         '--verbose',
@@ -285,7 +297,8 @@ def cli():
             region_column=args.region_column,
             region_values=args.region_values,
             arithmetic_mean=args.arithmetic_mean,
-            calculate_coverage=args.calculate_coverage
+            calculate_coverage=args.calculate_coverage,
+            weights_are_percent=args.weights_are_percent
         )
     except Exception as e:
         logger.error(f"Error processing data: {e}")

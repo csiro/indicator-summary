@@ -19,7 +19,7 @@ First, data are computed on a grid defined by the EPSG:4326 spatial coordinate r
 Second, for the BHI, BERI, and PARC-representativeness, to consider the compositional overlap between grid cells, we use a weighted mean, and specifically, a weighted geometric mean:   
 
 $$
-X_r = \exp\!\left( 
+X_r = \exp\left( 
     \frac{\sum_{i=1}^{R} g_i w_i \ln(X_i)}
          {\sum_{i=1}^{R} g_i w_i}
 \right)

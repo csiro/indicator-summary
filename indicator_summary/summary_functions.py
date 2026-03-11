@@ -60,7 +60,7 @@ def weighted_arithmetic_mean_2D(
     -----
     This formulation is designed for 2D raster-like inputs.
     """
-    n_protected = indicator.count()
+    n_cells = grid_cell_weights.count()
     indicator *= (latitude_weights * grid_cell_weights)
 
-    return indicator.compressed().sum() / n_protected 
+    return indicator.compressed().sum() / n_cells 

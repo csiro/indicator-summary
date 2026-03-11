@@ -28,7 +28,17 @@ $$
   
 Where $$X_i$$ is grid cell $$i$$ of the gridded indicator file, $$w_i$$ is grid cell $$i$$ of the weights file, and $$g_i$$ is the latitudinal scaler applied to grid cell $i$.
 
-For PARC-connectedness, we simply use an arithmetic mean (but still with scaling to account for the latitude effects on grid cells sizes).
+For PARC-connectedness, we use the following: 
+
+$$
+I_r = \frac{\sum_{i=1}^{R} p_i\, l_i}{R}
+$$  
+
+where the contribution of each protected cell is weighted by the proportion of land in that cell that is protected ($$pi$$). Again, to acccount for regions that have an extensive latitudinal range, a latitudinal weighting is incorporated into the calculation: 
+
+$$  
+I_r = \frac{\sum_{i=1}^{R} g_i\, p_i\, l_i}{\sum_{i=1}^{R} g_i}  
+$$
 
 ## Installation  
 

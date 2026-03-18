@@ -26,17 +26,24 @@
 #' }
 double_weighted_geometric_mean_2d <- function(indicator,
                                               pristine_habitat_weights,
-                                              latitude_weights) {
+                                              latitude_weights, 
+                                              coverage_weights = NULL) {
   
   # Extract values as vectors, removing NA values
   indicator_vals <- terra::values(indicator, mat = FALSE)
   habitat_vals <- terra::values(pristine_habitat_weights, mat = FALSE)
   latitude_vals <- terra::values(latitude_weights, mat = FALSE)
+  if (!is.null(coverage_weights)) {
+    coverage_vals <- terra::values(coverage_weights, mat = FALSE)
+  } else {
+    coverage_vals <- rep(1, length(indicator_vals))
+  }
   
-  # Create a mask for valid (non-NA) values across all three inputs
+  # Create a mask for valid (non-NA) values across all four inputs
   valid_mask <- !is.na(indicator_vals) & 
                 !is.na(habitat_vals) & 
                 !is.na(latitude_vals) &
+                !is.na(coverage_vals) &
                 habitat_vals != 0 &
                 indicator_vals > 0  # Log requires positive values
   
@@ -44,6 +51,7 @@ double_weighted_geometric_mean_2d <- function(indicator,
   indicator_vals <- indicator_vals[valid_mask]
   habitat_vals <- habitat_vals[valid_mask]
   latitude_vals <- latitude_vals[valid_mask]
+  coverage_vals <- coverage_vals[valid_mask]
   
   # Check if we have valid data
   if (length(indicator_vals) == 0) {
@@ -54,11 +62,11 @@ double_weighted_geometric_mean_2d <- function(indicator,
   # Calculate log of indicator
   log_indicator <- log(indicator_vals)
   
-  # Calculate numerator: sum(latitude_weights * (log(indicator) / habitat_weights))
-  numerator <- sum(latitude_vals * (log_indicator / habitat_vals), na.rm = TRUE)
+  # Calculate numerator: sum(latitude_weights * coverage_weights * (log(indicator) / habitat_weights))
+  numerator <- sum(latitude_vals * coverage_vals * (log_indicator / habitat_vals), na.rm = TRUE)
   
-  # Calculate denominator: sum(latitude_weights * (1 / habitat_weights))
-  denominator <- sum(latitude_vals * (1 / habitat_vals), na.rm = TRUE)
+  # Calculate denominator: sum(latitude_weights * coverage_weights * (1 / habitat_weights))
+  denominator <- sum(latitude_vals * coverage_vals * (1 / habitat_vals), na.rm = TRUE)
   
   # Return exponential of the ratio
   result <- exp(numerator / denominator)
@@ -90,11 +98,17 @@ double_weighted_geometric_mean_2d <- function(indicator,
 #' }
 weighted_arithmetic_mean_2d <- function(indicator,
                                         grid_cell_weights,
-                                        latitude_weights) {
+                                        latitude_weights,
+                                        coverage_weights = NULL) {
 
   indicator_vals <- terra::values(indicator, mat = FALSE)
   grid_vals <- terra::values(grid_cell_weights, mat = FALSE)
   latitude_vals <- terra::values(latitude_weights, mat = FALSE)
+  if (!is.null(coverage_weights)) {
+    coverage_vals <- terra::values(coverage_weights, mat = FALSE)
+  } else {
+    coverage_vals <- rep(1, length(indicator_vals))
+  }
 
   n_protected <- sum(!is.na(indicator_vals))
   if (n_protected == 0) {
@@ -102,7 +116,7 @@ weighted_arithmetic_mean_2d <- function(indicator,
     return(NA_real_)
   }
 
-  weighted_indicator <- indicator_vals * (latitude_vals * grid_vals)
+  weighted_indicator <- indicator_vals * (latitude_vals * grid_vals * coverage_vals)
 
   return(sum(weighted_indicator, na.rm = TRUE) / n_protected)
 }

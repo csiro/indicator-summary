@@ -188,13 +188,16 @@ def calculate_pixel_coverage(
         geom_clipped = geom_union.buffer(-pix_width)
     
     # Inner mask: only pixels completely inside
-    mask_interior = geometry_mask(
-        [geom_clipped],
-        out_shape=mask_touched.shape,
-        transform=feature_transform, # Place inside mask_touched
-        all_touched=False,
-        invert=True
-    )
+    if geom_clipped.is_empty:
+        mask_interior = np.zeros(mask_touched.shape, dtype=bool)
+    else:
+        mask_interior = geometry_mask(
+            [geom_clipped],
+            out_shape=mask_touched.shape,
+            transform=feature_transform, # Place inside mask_touched
+            all_touched=False,
+            invert=True
+        )
     
     # Identify edge pixels (touched but not completely interior)
     mask_edge = mask_touched & ~mask_interior

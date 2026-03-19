@@ -111,7 +111,7 @@ generate_latitude_weights <- function(src_raster,
                                       target_units = "m2") {
   
   # Read and crop raster to region
-  raster <- terra::rast(src_raster)
+  raster <- terra::rast(src_raster, lyrs = 1)
   raster_cropped <- terra::crop(raster, src_region)
   raster_masked <- terra::mask(raster_cropped, src_region)
   

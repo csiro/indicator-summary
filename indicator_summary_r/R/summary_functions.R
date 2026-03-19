@@ -110,15 +110,15 @@ weighted_arithmetic_mean_2d <- function(indicator,
     coverage_vals <- rep(1, length(indicator_vals))
   }
 
-  n_protected <- sum(!is.na(indicator_vals))
-  if (n_protected == 0) {
+  n_cells <- sum(!is.na(grid_vals))
+  if (n_cells == 0) {
     warning("No valid indicator cells found after masking")
     return(NA_real_)
   }
 
   weighted_indicator <- indicator_vals * (latitude_vals * grid_vals * coverage_vals)
 
-  return(sum(weighted_indicator, na.rm = TRUE) / n_protected)
+  return(sum(weighted_indicator, na.rm = TRUE) / n_cells)
 }
 
 

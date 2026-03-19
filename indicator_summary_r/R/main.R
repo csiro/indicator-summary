@@ -14,8 +14,8 @@
 #' @param arithmetic_mean Logical. If TRUE, calculates arithmetic mean instead of
 #'   double weighted geometric mean (default: FALSE).
 #' @param calculate_coverage Logical. If TRUE, calculates pixel coverage and applies it
-#'   to indicator and weights (default: FALSE).
-
+#'   to indicator and weights (default: TRUE).
+#'
 #' @return A data.frame with results for each region processed, containing:
 #'   \itemize{
 #'     \item indicator_value: The calculated biodiversity indicator
@@ -65,7 +65,7 @@ calculate_indicator_summary <- function(indicator_file,
                                         region_column = NULL,
                                         region_values = NULL,
                                         arithmetic_mean = FALSE,
-                                        calculate_coverage = FALSE) {
+                                        calculate_coverage = TRUE) {
   
   # Read the base region file
   gdf <- sf::st_read(region_file, quiet = TRUE)

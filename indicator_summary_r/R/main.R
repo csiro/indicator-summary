@@ -122,23 +122,25 @@ calculate_indicator_summary <- function(indicator_file,
       raster = indicator_data,
       src_region = gdf
     )
-    indicator_data = indicator_data * coverage
-    weights_lat = weights_lat * coverage
-    if(!is.null(weights_data)) {
-      weights_data = weights_data * coverage
-    }
-  }
+  } else {
+    coverage <- NULL
+  } 
   
   if(isTRUE(arithmetic_mean)) {
-    result_raster <- indicator_data * weights_lat
-    result <- terra::global(result_raster, fun = "mean", na.rm = TRUE)[1,1] 
+    result <- weighted_arithmetic_mean_2d(
+      indicator = indicator_data,
+      grid_cell_weights = weights_data,
+      latitude_weights = weights_lat,
+      coverage_weights = coverage
+    )
     
   } else {
     # Calculate the weighted geometric mean
     result <- double_weighted_geometric_mean_2d(
       indicator = indicator_data,
       pristine_habitat_weights = weights_data,
-      latitude_weights = weights_lat
+      latitude_weights = weights_lat,
+      coverage_weights = coverage
     )
   }
     

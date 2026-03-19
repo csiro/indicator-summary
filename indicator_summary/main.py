@@ -134,19 +134,24 @@ def main(
             method=coverage_method
         )
         logger.info("Calculated pixel coverage for the region.")
+    else:
+        coverage = None
         
-        indicator_data *= coverage
-        latitude_weights *= coverage
-        weights_data *= coverage
     
     # Calculate the double weighted geometric mean or arithmetic mean
     if arithmetic_mean:
-        result = weighted_arithmetic_mean_2D(indicator_data, weights_data, latitude_weights)
+        result = weighted_arithmetic_mean_2D(
+            indicator_data, 
+            weights_data, 
+            latitude_weights, 
+            coverage_weights=coverage
+        )
     else:
         result = double_weighted_geometric_mean_2D(
             indicator=indicator_data,
             pristine_habitat_weights=weights_data,
             latitude_weights=latitude_weights,
+            coverage_weights=coverage
         )
     
     logger.info(f"Calculated indicator value: {result}")

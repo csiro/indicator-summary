@@ -106,7 +106,7 @@ def main(
     weights_data = read_raster_window(
         src_raster=weights_file,
         src_region=gdf,
-        band=1,
+        band=1 if not arithmetic_mean else indicator_file_band,  
         all_touched=all_touched,
     )
 

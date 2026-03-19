@@ -65,7 +65,8 @@ calculate_indicator_summary <- function(indicator_file,
                                         region_column = NULL,
                                         region_values = NULL,
                                         arithmetic_mean = FALSE,
-                                        calculate_coverage = TRUE) {
+                                        calculate_coverage = TRUE, 
+                                        weights_are_percent = FALSE) {
   
   # Read the base region file
   gdf <- sf::st_read(region_file, quiet = TRUE)
@@ -114,7 +115,7 @@ calculate_indicator_summary <- function(indicator_file,
     weights_data <- read_raster_window(
       src_raster = weights_file,
       src_region = gdf,
-    band = 1
+      band = if (isFALSE(arithmetic_mean)) 1 else indicator_file_band
   )}
 
   if(isTRUE(calculate_coverage)) {
@@ -126,6 +127,10 @@ calculate_indicator_summary <- function(indicator_file,
     coverage <- NULL
   } 
   
+  if(isTRUE(weights_are_percent) && !is.null(weights_data)) {
+    weights_data <- weights_data / 100
+  }
+
   if(isTRUE(arithmetic_mean)) {
     result <- weighted_arithmetic_mean_2d(
       indicator = indicator_data,

@@ -26,7 +26,7 @@ X_r = \exp\left(
 $$
 
   
-Where $$X_i$$ is grid cell $$i$$ of the gridded indicator file, $$w_i$$ is grid cell $$i$$ of the weights file, and $$g_i$$ is the latitudinal scaler applied to grid cell $i$.
+Where $$X_i$$ is grid cell $$i$$ of the gridded indicator file, $$w_i$$ is the weight of grid cell $$i$$ being the inverse of the summed compositional similarity to that cell, and $$g_i$$ is the latitudinal scaler applied to grid cell $i$.
 
 For PARC-connectedness, we use the following: 
 
@@ -198,7 +198,7 @@ for region_set in "region_set_1" "region_set_2" "region_set_3"; do
 done
 ```  
  
-All of the above examples demonstrate calculating regional summaries for the BHI, BERI, and PARC-connectedness indicators. For PARC-connectedness simply specify to use the `arithmetic_mean`. A weights file is not used, and so the `weights_file` argument can be left as `None`. E.g.  
+All of the above examples demonstrate calculating regional summaries for the BHI, BERI, and PARC-representativeness indicators. For PARC-connectedness simply specify to use the `arithmetic_mean`. A weights file is not used, and so the `weights_file` argument can be left as `None`. E.g.  
   
 ```bash  
 indicator-summary parc-connect.tif example-multiregion.geojson \

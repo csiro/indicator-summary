@@ -73,6 +73,22 @@ result <- calculate_indicator_summary(
 
 ```
 
+### Summary of PARC-con  
+ 
+Summaries of PARC-con use a different approach. This needs to be specified by specifying `arithmetic_mean <- TRUE`. Also, the weights data provided for PARC-con (the proportion of land in each cell that is protected) is encoded as percentages. For the calculations, these need to be converted to proportions which can be done internally by also specifying `weights_are_percent <- TRUE`. Here's an example for PARC-con: 
+
+```r
+result <- calculate_indicator_summary(
+  indicator_file = "parc-con-2000.tif",
+  region_file = "region.shp",
+  weights_file = "proportion_protected-2000.tif",
+  output_csv = "results.csv"
+  calculate_coverage = TRUE,
+  arithmetic_mean = TRUE,
+  weights_are_percent = TRUE,
+)
+```
+
 ## Function Reference
 
 ### Main Functions

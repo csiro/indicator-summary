@@ -198,12 +198,14 @@ for region_set in "region_set_1" "region_set_2" "region_set_3"; do
 done
 ```  
  
-All of the above examples demonstrate calculating regional summaries for the BHI, BERI, and PARC-representativeness indicators. For PARC-connectedness simply specify to use the `arithmetic_mean`. A weights file is not used, and so the `weights_file` argument can be left as `None`. E.g.  
+All of the above examples demonstrate calculating regional summaries for the BHI, BERI, and PARC-representativeness indicators. For PARC-connectedness simply specify to use the `arithmetic_mean`. E.g.  
   
 ```bash  
-indicator-summary parc-connect.tif example-multiregion.geojson \
-        --column region --values "region name" -o parc-connectedness-output.csv --arithmetic-mean  
+indicator-summary parc-con-2000.tif example-multiregion.geojson proportion_protected-2000.tif \
+        --column region --values "region name" -o parc-connectedness-output.csv --arithmetic-mean  --weights-are-percent
 ```  
+
+Note also the `weights-are-percent` flag. The weights data provided for PARC-con (the proportion of land in each cell that is protected) is encoded as percentages. For the calculations, these need to be converted to proportions which can be done internally by passing that flag.
 
 Or,   
  
@@ -214,7 +216,8 @@ result = main(
     output_csv="results.csv",
     region_column="country_name",
     region_values="Australia"
-    arithmetic_mean=True
+    arithmetic_mean=True,
+    weights_are_percent=True
 )
 ```
 

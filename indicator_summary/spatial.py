@@ -1,4 +1,4 @@
-from typing import Tuple, Optional, Literal
+from typing import Tuple, Optional, Literal, Union
 import warnings
 import logging
 
@@ -436,7 +436,7 @@ def define_tolerance(
 
 
 def generate_pixel_coverage(
-    src_raster: str,
+    src_raster: Union[str, dict],
     src_region: gpd.GeoDataFrame,
     data_mask: Optional[np.ndarray] = None,
     method: Literal["exact", "approximate", "auto"] = "approximate",
@@ -452,73 +452,76 @@ def generate_pixel_coverage(
     if method not in ["exact", "approximate", "auto"]:
         raise ValueError(f"Invalid method: {method}. Must be one of 'exact', 'approximate', or 'auto'.")   
     
-    with rasterio.open(src_raster) as src:
-        profile = src.profile
+    if isinstance(src_raster, str):
+        with rasterio.open(src_raster) as src:
+            profile = src.profile
+    else:
+        profile = src_raster
 
-        simplified = False
-        if simplify:
+    simplified = False
+    if simplify:
+        if tolerance is None:
+            tolerance = define_tolerance(profile, tolerance_fraction)
+        src_region.geometry = src_region.geometry.simplify(tolerance, preserve_topology=True)
+        simplified = True
+
+    if method == "auto":
+        n_vertices = src_region.geometry.get_coordinates().shape[0] 
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            area = approximate_area_km2(src_region).item()
+        
+        if area > area_threshold_km2 or n_vertices > vertices_threshold:
+            if(area > area_threshold_km2) and (n_vertices > vertices_threshold):
+                logger.info(f"Simplifying the region (area={area:.1f} km², vertices={n_vertices})")
+                if tolerance is None:
+                    tolerance = define_tolerance(profile, tolerance_fraction)
+                # Force this:
+                if not simplified:
+                    src_region.geometry = src_region.geometry.simplify(tolerance, preserve_topology=True)
+            logger.info(f"Using approximate coverage method (area={area:.1f} km², vertices={n_vertices})")
+            method = "approximate"
+        else:
+            method = "exact"
+            logger.info(f"Using exact coverage method (area={area:.1f} km², vertices={n_vertices})")
+
+    if method == "exact":
+        try:
+            coverage = calculate_pixel_coverage(
+                gdf=src_region,
+                profile=profile,
+                data_mask=data_mask,
+            )
+        except GEOSException as e:
+            logger.info(f"Hit error: {e}. Will try simplifying geometry.")
             if tolerance is None:
                 tolerance = define_tolerance(profile, tolerance_fraction)
-            src_region.geometry = src_region.geometry.simplify(tolerance, preserve_topology=True)
-            simplified = True
-
-        if method == "auto":
-            n_vertices = src_region.geometry.get_coordinates().shape[0] 
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                area = approximate_area_km2(src_region).item()
-            
-            if area > area_threshold_km2 or n_vertices > vertices_threshold:
-                if(area > area_threshold_km2) and (n_vertices > vertices_threshold):
-                    logger.info(f"Simplifying the region (area={area:.1f} km², vertices={n_vertices})")
-                    if tolerance is None:
-                        tolerance = define_tolerance(profile, tolerance_fraction)
-                    # Force this:
-                    if not simplified:
-                        src_region.geometry = src_region.geometry.simplify(tolerance, preserve_topology=True)
-                logger.info(f"Using approximate coverage method (area={area:.1f} km², vertices={n_vertices})")
-                method = "approximate"
-            else:
-                method = "exact"
-                logger.info(f"Using exact coverage method (area={area:.1f} km², vertices={n_vertices})")
-
-        if method == "exact":
-            try:
-                coverage = calculate_pixel_coverage(
-                    gdf=src_region,
-                    profile=profile,
-                    data_mask=data_mask,
-                )
-            except GEOSException as e:
-                logger.info(f"Hit error: {e}. Will try simplifying geometry.")
-                if tolerance is None:
-                    tolerance = define_tolerance(profile, tolerance_fraction)
-                tolerance *= 2
-                src_region["geometry"] = src_region.simplify(tolerance=tolerance, preserve_topology=False)
-                coverage = calculate_pixel_coverage(
-                    gdf=src_region,
-                    profile=profile,
-                    data_mask=data_mask,
-                )
-        else:
-            try:
-                coverage = calculate_approx_pixel_coverage(
-                    gdf=src_region,
-                    profile=profile,
-                    data_mask=data_mask,
-                    supersample_factor=supersample_factor,
-                )
-            except GEOSException as e:
-                logger.info(f"Hit error: {e}. Will try simplifying geometry.")
-                if tolerance is None:
-                    tolerance = define_tolerance(profile, tolerance_fraction)
-                tolerance *= 2
-                src_region["geometry"] = src_region.simplify(tolerance=tolerance, preserve_topology=False)
-                coverage = calculate_approx_pixel_coverage(
-                    gdf=src_region,
-                    profile=profile,
-                    data_mask=data_mask,
-                    supersample_factor=supersample_factor,
-                )
-        
+            tolerance *= 2
+            src_region["geometry"] = src_region.simplify(tolerance=tolerance, preserve_topology=False)
+            coverage = calculate_pixel_coverage(
+                gdf=src_region,
+                profile=profile,
+                data_mask=data_mask,
+            )
+    else:
+        try:
+            coverage = calculate_approx_pixel_coverage(
+                gdf=src_region,
+                profile=profile,
+                data_mask=data_mask,
+                supersample_factor=supersample_factor,
+            )
+        except GEOSException as e:
+            logger.info(f"Hit error: {e}. Will try simplifying geometry.")
+            if tolerance is None:
+                tolerance = define_tolerance(profile, tolerance_fraction)
+            tolerance *= 2
+            src_region["geometry"] = src_region.simplify(tolerance=tolerance, preserve_topology=False)
+            coverage = calculate_approx_pixel_coverage(
+                gdf=src_region,
+                profile=profile,
+                data_mask=data_mask,
+                supersample_factor=supersample_factor,
+            )
+    
     return coverage

@@ -6,13 +6,11 @@ setuptools.setup(
     author_email="chris.ware@csiro.au",
     description=f"Global biodiversity indicator summary calculations",
     packages=setuptools.find_packages(
-        include=[
-            "indicator_summary.*",
-        ]
+        include=["indicator_summary", "indicator_summary.*"]
     ),
     package_data={
-        'indicator_summary': [
-            'data/*',
+        "indicator_summary": [
+            "data/*",
         ]
     },
     zip_safe=False,
@@ -23,8 +21,8 @@ setuptools.setup(
         "geopandas",
     ],
     entry_points={
-        'console_scripts': [
-            'indicator-summary=indicator_summary.main:cli',
+        "console_scripts": [
+            "indicator-summary=indicator_summary.main:cli",
         ],
     },
     classifiers=[

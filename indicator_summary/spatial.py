@@ -2,6 +2,7 @@ from typing import Tuple, Optional, Literal, Union
 import warnings
 import logging
 
+import math
 import rasterio
 from rasterio import windows
 from rasterio import Affine
@@ -40,11 +41,28 @@ def to_features(gdf: gpd.GeoDataFrame):
     return [as_json["features"][i]["geometry"] for i in range(N)]
 
 
+def _match_mask_ndim(reference: np.ndarray, data_mask: np.ndarray) -> np.ndarray:
+    """Reconcile data_mask's dimensionality with a 2D reference mask/array.
+
+    data_mask can arrive with a leading band axis (e.g. shape (1, H, W))
+    when it originates from a multiband read, so squeeze that down. If it
+    ever arrives with too few dimensions, expand it instead.
+    """
+    if data_mask.ndim > reference.ndim:
+        data_mask = np.squeeze(data_mask, axis=tuple(range(data_mask.ndim - reference.ndim)))
+        logger.info(f"Squeezed data_mask from {data_mask.shape} to {reference.shape}")
+    elif data_mask.ndim < reference.ndim:
+        data_mask = data_mask[(np.newaxis,) * (reference.ndim - data_mask.ndim)]
+        logger.info(f"Expanded data_mask from {data_mask.shape} to {reference.shape}")
+    return data_mask
+
+
 def _create_raster_mask_from_features(
     gdf: gpd.GeoDataFrame, 
     profile: dict, 
     all_touched: bool = False,
     invert: bool = False,
+    use_geometry_window: bool = False
 ) -> tuple:
     """Mimics GDAL crop utils in R and QGIS
 
@@ -64,10 +82,20 @@ def _create_raster_mask_from_features(
     # geoms as a generator
     shapes = to_features(gdf)
     
-    # Calculate the outermost pixel indices that contain the geometry
-    # (floor of offsets, ceiling of width and height).
-    # See rasterio.features.geometry.window
-    window = geometry_window(dataset, shapes)
+    if use_geometry_window:
+        # Calculate the outermost pixel indices that contain the geometry
+        # (floor of offsets, ceiling of width and height).
+        # See rasterio.features.geometry.window
+        window = geometry_window(dataset, shapes)
+    else:
+        # Consistent with geoarray: from_bounds (no origin-sensitivity) with ceil
+        # instead of round so sub-pixel polygons get at least a 1×1 window.
+        w_raw = windows.from_bounds(*gdf.total_bounds, transform=dataset.transform)
+        window = windows.Window(
+            round(w_raw.col_off), round(w_raw.row_off),
+            max(1, math.ceil(w_raw.width)),
+            max(1, math.ceil(w_raw.height)),
+        )
 
     # Calulate the transform for features (i.e. the window)
     features_transform = windows.transform(window, dataset.transform)
@@ -234,7 +262,9 @@ def calculate_pixel_coverage(
                     coverage[row, col] = intersection.area / pixel_area
     
     mask = ~mask_touched
+
     if data_mask is not None:
+        data_mask = _match_mask_ndim(mask, data_mask)
         mask = np.maximum(mask, data_mask)
     coverage=np.ma.array(coverage, mask = mask)
     logger.info(f"Coverage min/max: {coverage.min()}/{coverage.max()}")
@@ -386,7 +416,15 @@ def calculate_approx_pixel_coverage(
     
     mask = ~mask_touched
     if data_mask is not None:
+        data_mask = _match_mask_ndim(mask, data_mask)
+        if data_mask.shape != mask.shape:
+            # ±1 pixel shape difference from window rounding against different transform origins
+            min_h = min(mask.shape[0], data_mask.shape[0])
+            min_w = min(mask.shape[1], data_mask.shape[1])
+            mask = mask[:min_h, :min_w]
+            coverage = coverage[:min_h, :min_w]
         mask = np.maximum(mask, data_mask)
+
     coverage=np.ma.array(coverage, mask = mask)
     logger.info(f"Coverage min/max: {coverage.min()}/{coverage.max()}")
     return coverage

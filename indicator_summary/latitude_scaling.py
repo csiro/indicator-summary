@@ -7,7 +7,7 @@ import rasterio
 from rasterio import Affine
 import geopandas as gpd 
 
-from indicator_summary.spatial import _create_raster_mask_from_features
+from indicator_summary.spatial import _create_raster_mask_from_features, _match_mask_ndim
 
 def latitude_rescaler(
     srcfile: str = None,
@@ -131,6 +131,7 @@ def generate_latitude_weights(
     )
     weights_2D = np.tile(weights_1D[:, np.newaxis], (1, shape[1]))
     if data_mask is not None:
+        data_mask = _match_mask_ndim(mask, data_mask)
         mask = np.maximum(mask, data_mask)
     weights_2D = np.ma.array(weights_2D, mask = mask)
 

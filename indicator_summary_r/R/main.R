@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+
 #' Calculate regional biodiversity indicator summary
 #'
 #' Main function to calculate a regional biodiversity indicator summary from

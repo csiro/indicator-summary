@@ -221,3 +221,14 @@ result = main(
 )
 ```
 
+  
+## Licensing
+
+The Python implementation contained in `indicator_summary/` is licensed under the
+BSD 3-Clause License (see `indicator_summary/LICENSE`).
+
+The R implementation contained in `indicator_summary/` is licensed under the
+GNU General Public License v3.0 (see `indicator_summary/LICENSE`).
+
+Unless otherwise stated, files outside these directories are licensed
+under the license described in the repository root `LICENSE` file.

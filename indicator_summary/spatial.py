@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-3-Clause
 from typing import Tuple, Optional, Literal, Union
 import warnings
 import logging

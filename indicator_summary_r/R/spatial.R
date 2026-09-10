@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+
 #' Read raster window for specific region
 #'
 #' Reads a raster file and crops/masks it to a specific region from a vector file.

@@ -1,4 +1,5 @@
-import logging 
+# SPDX-License-Identifier: BSD-3-Clause
+import logging
 from pathlib import Path
 from typing import Union
 

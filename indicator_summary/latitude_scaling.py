@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-3-Clause
 import logging
 
 from typing import Literal

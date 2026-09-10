@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+
 #' Calculate latitude-based cell area weights
 #'
 #' Scale the area of raster cells based on latitude using an ellipsoidal Earth model.

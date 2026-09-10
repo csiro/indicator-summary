@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+
 #' Double Weighted Geometric Mean for 2D Rasters
 #'
 #' Calculate weighted geometric mean for biodiversity indicators using masked raster data.
